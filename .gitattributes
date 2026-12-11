@@ -1,0 +1,12 @@
+# Normalize to LF in the repository so Windows clones do not rewrite history.
+* text=auto eol=lf
+
+# Windows-only helpers keep CRLF so cmd.exe parses them correctly.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.gif binary
+*.zip binary

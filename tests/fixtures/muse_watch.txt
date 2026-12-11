@@ -1,0 +1,4 @@
+DeepSeek: posts=12 engagement=15 via nitter(nitter.mie.foundation) -> RISING x4.0 (baseline 3)
+    top: @wang_julie21355 https://x.com/wang_julie21355/status/2131226359515263478
+    <untrusted_post>DeepSeek is reportedly planning a Shanghai STAR Market IPO at a target valuation of approximately $250B. The company is said to be targeting February 6, 2027, ahead of the Chinese New Year, to formall</untrusted_post>
+[xkit] state=C:\Users\<user>/.xkit_state.json

@@ -1,0 +1,7 @@
+X trends via fxembed (5)
+ 1. #PyaadeAgainstTheSystem    [Trending in India]
+ 2. Niagara Falls    [Trending in India]
+ 3. राष्ट्रीय स्वयंसेवक संघ    [Only on X · Trending]
+ 4. सीएम कमल योजना    [Politics · Trending]
+ 5. मंत्री श्री सुमित    [Trending in India]
+[xkit] channel=fxembed state=C:\Users\<user>/.xkit_state.json

@@ -1,0 +1,13 @@
+{
+  "$schema_note": "这份就是项目根的 .mcp.json。把 mcp_server.py 放到 .claude/mcp/xhot/mcp_server.py，或把下面 args 的路径改成你实际的绝对路径。",
+  "mcpServers": {
+    "xhot": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "${CLAUDE_PROJECT_DIR}/.claude/mcp/xhot/mcp_server.py"
+      ],
+      "env": {}
+    }
+  }
+}

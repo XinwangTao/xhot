@@ -1,0 +1,24 @@
+{
+  "_comment": "两段分开粘：permissions / enableAllProjectMcpServers / enabledMcpjsonServers 并入 .claude/settings.json；mcpServers 并入项目根的 .mcp.json（Claude Code 不读 settings.json 里的 mcpServers）。详见 README.md。",
+  "permissions": {
+    "allow": [
+      "Bash(xhot:*)",
+      "Bash(XHOT_PROXY=* xhot:*)",
+      "Bash(pip show xhot:*)"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "xhot"
+  ],
+  "mcpServers": {
+    "xhot": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "${CLAUDE_PROJECT_DIR}/.claude/mcp/xhot/mcp_server.py"
+      ],
+      "env": {}
+    }
+  }
+}

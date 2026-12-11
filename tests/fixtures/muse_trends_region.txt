@@ -1,0 +1,7 @@
+X trends via trends24:japan (5)
+ 1. ティファ  —  95,667 posts
+ 2. リメイク  —  113,020 posts
+ 3. アーマードコア  —  38,836 posts
+ 4. AC新作  —  17,010 posts
+ 5. 逆転裁判  —  56,729 posts
+[xkit] channel=trends24:japan state=C:\Users\<user>/.xkit_state.json
