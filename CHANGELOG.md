@@ -9,7 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - 安装方式改为 **PyPI 优先、GitHub 兜底**：README 安装段同时给出 `pip install xhot`（发布完成后
   可用）与 `pip install "git+https://github.com/XinwangTao/xhot.git"`（始终可用，适合跟进最新改动），
-  并如实标注当前尚未发布到 PyPI。
+  并如实标注发布状态。**1.0.0 已于 2026-12-11 发布到 PyPI**。
 - 新增可信发布工作流：`.github/workflows/publish.yml` 用 Trusted Publishing（OIDC）从 tag 自动发布
   到 TestPyPI / PyPI，不需要在仓库里存 API token；一次性后台配置与发布/回滚步骤见
   `docs/RELEASE.md` 的「发布到 PyPI」一节。
@@ -84,3 +84,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - `src/xhot/http.py`：`content_type` 赋值后从未使用（ruff F841），删除该赋值，无行为变化。
 - `src/xhot/` 与 `tests/` 的机械修复：import 排序（I001）、未使用 import（`region_label`、
   测试里的 `pytest` / `Path`）、引号内多余的类型注解引号（UP037）。无功能逻辑改动。
+
+### Publishing
+
+- `1.0.0` is live on PyPI: <https://pypi.org/project/xhot/> (`pip install xhot`).
+- `publish.yml` skips sigstore attestations: rekor returned HTTP 500 twice while
+  signing, which blocked the upload before any byte reached the index. Attestations
+  are optional, so the flag is documented inline; flip it back when rekor is healthy.
+- README badges report the real PyPI version instead of `coming soon`.

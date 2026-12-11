@@ -4,7 +4,8 @@
 [![python](https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue)](https://github.com/XinwangTao/xhot)
 [![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/XinwangTao/xhot/blob/master/LICENSE)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](https://github.com/XinwangTao/xhot)
-[![pypi](https://img.shields.io/badge/pypi-coming%20soon-lightgrey)](https://pypi.org/project/xhot/)
+[![pypi](https://img.shields.io/pypi/v/xhot.svg)](https://pypi.org/project/xhot/)
+[![downloads](https://img.shields.io/pypi/dm/xhot.svg)](https://pypi.org/project/xhot/)
 
 零依赖抓取 **X（Twitter）趋势榜**、**中文平台热榜** 与 **关键词涨速**，输出一份 Markdown 日报 + 原始 JSON 快照。
 不用 X API key、不登录任何账号、不装第三方库，只用 Python 标准库（urllib / re / json / subprocess），Python ≥ 3.9。
@@ -28,10 +29,8 @@
 
 ## 安装
 
-> **尚未发布到 PyPI。** 发布完成后 `pip install xhot` 即可用；在此之前请用下面的源码安装方式。
-
 ```bash
-# 从 PyPI 安装（发布完成后可用）
+# 从 PyPI 安装（推荐）
 pip install xhot
 
 # 或从源码安装（始终可用，适合跟进最新改动）
@@ -43,6 +42,8 @@ cd xhot && pip install -e ".[dev]"
 ```
 
 装完 `xhot --version` 与 `python -m xhot --version` 都会打印 `xhot <版本号>`（当前 `xhot 1.0.0`）；没有 console script 时用后者。
+
+已发布：<https://pypi.org/project/xhot/> · TestPyPI 尚未配置（它是独立账号体系，演练发布暂时用源码分支）。
 
 ## 快速开始
 
