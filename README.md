@@ -12,7 +12,7 @@
 
 ## 特点
 
-- **零第三方依赖**：`pip install xhot` 不拉任何包；自己实现 trends24 / newsnow / nitter 三个源，不 vendor `xkit.py`。
+- **零第三方依赖**：运行时依赖为空（`pyproject.toml` 里 `dependencies = []`），装完不拉任何包；自己实现 trends24 / newsnow / nitter 三个源，不 vendor `xkit.py`。
 - **失败隔离**：每个源独立运行，一个挂掉只写 `FAIL + 原因`，其余照常出结果；`ok` 的判据是**解析到条目**，空榜一律 `FAIL`。
 - **如实标注**：抓不到就写抓取失败，不补全、不编造数据。
 - **状态自持**：涨速基线默认 `<out>/state/xhot-state.json`（`XHOT_STATE` 可覆盖），绝不写用户 home 下的共享文件。
@@ -22,17 +22,18 @@
 
 ## 安装
 
-```bash
-# 作为命令行工具
-pipx install xhot
-# 或
-pip install xhot
+> 尚未发布到 PyPI；下面的命令直接用 GitHub 源码安装。
 
-# 从源码开发
+```bash
+# 直接从仓库装（PyPI 尚未发布）
+pip install "git+https://github.com/XinwangTao/xhot.git"
+
+# 或克隆后本地安装（开发用，会一并装 pytest / ruff / build）
 git clone https://github.com/XinwangTao/xhot
-cd xhot
-pip install -e ".[dev]"
+cd xhot && pip install -e ".[dev]"
 ```
+
+装完 `xhot --version` 与 `python -m xhot --version` 都会打印 `xhot <版本号>`（当前 `xhot 1.0.0`）；没有 console script 时用后者。
 
 ## 快速开始
 
@@ -46,7 +47,7 @@ xhot hot --platform weibo
 xhot watch DeepSeek "Nintendo Switch 2"
 xhot status              # 配置、路径、最近一次运行的每源状态
 xhot doctor              # 环境 / 配置 / 写权限 / 三个通道连通性自检
-python -m xhot run ...   # 与 xhot 完全等价（没装 console script 时可用）
+python -m xhot run       # 与 xhot run 完全等价（没装 console script 时可用）
 ```
 
 `run` 的额外参数：`--watch K1,K2` 可重复且会与配置里的 `watch.extra_keywords` **合并**（同时把 watch 打开）；
@@ -69,7 +70,7 @@ from xhot import Config, capture, render_digest
 
 cfg = Config.load()                    # 默认值，或 ./xhot.json、$XHOT_CONFIG
 result = capture(cfg)                  # 抓取 + 写文件，返回 dict
-print(result["summary"])               # {"ok": 12, "total": 14}
+print(result["summary"])               # {"ok": 12, "total": 12} = 5 地区 + 6 平台 + watch
 print(render_digest(result))           # 同一份数据渲染 Markdown（不落盘）
 
 # 只要数据、不写文件

@@ -145,15 +145,14 @@ def find_xkit() -> Path:
 def find_cli(env: dict | None = None) -> str:
     """Drop-in replacement for ``xhot.sources.muse.find_cli()``.
 
-    The in-core version only consults ``PATH`` via ``shutil.which("xkit" |
-    "muse-xkit")``.  Upstream muse-xkit's own SKILL.md installs it as
-    ``git clone ... ~/workspace/custom-skills/muse-xkit`` and runs
-    ``python3 scripts/xkit.py`` — no console script on ``PATH`` — so the core
-    reports "muse unavailable" on a stock install.  This version keeps the
-    exact signature/return type (``str``, ``""`` when absent) and additionally
-    probes ``XHOT_MUSE_XKIT`` plus the known clone locations.  A returned
-    ``.py`` path is safe for the core: ``muse.run_cli`` re-spawns it through
-    ``sys.executable`` when the suffix is ``.py``.
+    Both sides now discover a checkout (the core since 1.0.0 also probes
+    ``scripts/xkit.py`` under its bounded search list), so this is kept for its
+    exact signature/return type (``str``, ``""`` when absent) and for the
+    ``XHOT_MUSE_XKIT`` convention muse itself documents — the core reads
+    ``XHOT_MUSE_CLI`` instead, so a user who only sets the former makes the core
+    fall back to its builtin adapters.  A returned ``.py`` path is safe for the
+    core: ``muse.run_cli`` re-spawns it through ``sys.executable`` when the
+    suffix is ``.py``.
     """
     env = env if env is not None else os.environ
     for name in ("xkit", "muse-xkit"):

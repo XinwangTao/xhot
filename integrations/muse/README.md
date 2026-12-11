@@ -109,12 +109,12 @@ env["results"]["calls"]
 拿到真实 `posts` / `engagement` / 基线判级。所以 watch 的可用性完全取决于上游 nitter/searxng
 是否活着——**不稳定是常态，不要承诺"随时可测涨速"**。
 
-核心包实测（同一台机，`PYTHONPATH=src`）：
+核心包复核（2026-12-11）：此前记录的两处缺口已在核心闭合，不再是缺口。
 
-| 命令 | 结果 | 退出码 |
-|---|---|---|
-| `from xhot.cli import main; main(['trends','--region','japan','--limit','3','--json'])` | 3 行，带 `url: https://twitter.com/search?q=...`、`block_at`、`blocks: 24`、`label: 日本` | 0 |
-| 同上但加 `--via muse` | **输出与内置源完全一致**，JSON 里没有 `via` 字段（静默回落） | 0 |
+| 当时记录的缺口 | 现状（源码 + 实测） |
+|---|---|
+| `find_cli()` 只查 `PATH` | 已改为 配置 `muse.cli` → `XHOT_MUSE_CLI` → `PATH` → 常见 checkout 的 `scripts/xkit.py`；本机 core `find_cli_detail()` 直接命中 `research/repos/muse-xkit/scripts/xkit.py`（source=script） |
+| `--via muse` 静默回落、JSON 无 `via` 字段 | 快照现带 `via` / `via_requested` / `via_source` / `muse_cli`，回落时 stderr 还会打 `[xhot] muse CLI not found, falling back to builtin` |
 
 
 ---
@@ -122,31 +122,18 @@ env["results"]["calls"]
 ## 与 xhot 核心包的关系（重要）
 
 核心包**已经有** muse 委托（`src/xhot/sources/muse.py`，`--via muse` 由 `config.VALID_VIA` 控制）。
-本目录是它的**外层包装 + 更严的解析 + 路径发现**，不是替代品。
-
-实测发现一个真实缺口：核心的 `find_cli()` **只查 `PATH`**，而上游的标准装法是
-clone 到 `~/workspace/custom-skills/muse-xkit` 后用 `python3 scripts/xkit.py` 调用，
-**不产生 `xkit` 可执行文件**，于是 `--via muse` 永远回落内置实现。
+本目录是它的**外层包装 + 更严的解析 + 更宽的路径发现**，不是替代品。
 
 ```text
-adapter find_cli(): D:\...\research\repos\muse-xkit-lead\scripts\xkit.py
-core   find_cli(): ''
+core   find_cli(): ...\research\repos\muse-xkit\scripts\xkit.py        # source=script
+adapter find_cli(): ...\research\repos\muse-xkit-lead\scripts\xkit.py # 还认 XHOT_MUSE_XKIT
 ```
 
-而把同一路径交给核心的 `capture_trends`，它工作正常（返回上面那 3 行）——**只坏在"发现"，
-不坏在"调用"**。修法：让核心的 `find_cli` 在 `shutil.which` 之后补
-`XHOT_MUSE_XKIT` → `~/workspace/custom-skills/muse-xkit/scripts/xkit.py` → 仓库内 clone，
-或直接改用 `muse_adapter.find_cli()`。
+剩下的是真实但更小的一条：**变量名不一致**。核心只认 `XHOT_MUSE_CLI`，本适配层和 muse
+生态文档用 `XHOT_MUSE_XKIT`；只设后者时核心忽略（实测），只设前者时本适配层忽略。
+两边都要覆盖就两个变量都设，或各自传显式路径（核心 `--config` 的 `muse.cli`，本层 `XHOT_MUSE_XKIT`）。
 
-**本适配层没有修改核心包**（写入范围仅本目录），此修复待 Lead 决策。
-
-另外两个顺带发现（同样只记录、不改核心）：
-
-- `--via muse` 是**静默回落**：`trends --json` 的输出里没有任何 `via` 字段，
-  用户要 muse 却拿到内置源且无从分辨（`runner.py:85-86` 只写进运行摘要的 notes）。
-  建议补机读的 `via` / `via_used`。本适配层的信封始终带 `backend` 与每次调用的 `via_cli`。
-- `python -m xhot` 目前不可用（缺 `src/xhot/__main__.py`），只能 `from xhot.cli import main`
-  或装包后用 `xhot` 入口。属核心包进度问题，不在本目录修。
+**本适配层没有修改核心包**（写入范围仅本目录）。
 
 ---
 

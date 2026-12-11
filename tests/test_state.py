@@ -6,9 +6,6 @@ import json
 import os
 import time
 from datetime import datetime, timedelta
-from pathlib import Path
-
-import pytest
 
 from xhot import state as state_mod
 

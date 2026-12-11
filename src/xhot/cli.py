@@ -17,13 +17,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import __version__
+from . import state as state_mod
 from .config import Config, ConfigError
 from .http import FetchError, HttpClient, ParseError
 from .render import render_hot, render_trends, render_watch
 from .runner import RunError, capture, fetch_hot, fetch_trends, fetch_watch
-from .sources import muse, newsnow, nitter, trends24
-from .sources import platform_label, region_label
-from . import state as state_mod
+from .sources import muse, newsnow, nitter, platform_label, trends24
 
 EXIT_OK = 0
 EXIT_ALL_FAILED = 1
@@ -423,7 +422,7 @@ def _latest_snapshot(out_dir: Path) -> Optional[Dict[str, Any]]:
     }
 
 
-def _check_writable(directory: Path) -> "tuple[bool, str]":
+def _check_writable(directory: Path) -> tuple[bool, str]:
     target = Path(directory)
     try:
         target.mkdir(parents=True, exist_ok=True)

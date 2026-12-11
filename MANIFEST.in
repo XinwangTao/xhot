@@ -1,0 +1,15 @@
+# sdist payload. `tests/` and `docs/` ship in the source distribution only, so
+# someone who unpacks the sdist can run the offline test suite; the wheel stays a
+# pure `xhot` package (see [tool.setuptools.packages.find] in pyproject.toml).
+include LICENSE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+include pyproject.toml
+include MANIFEST.in
+
+# Explicit extensions rather than `recursive-include <dir> *` so build caches
+# (__pycache__) and editor junk never leak into the archive.
+recursive-include docs *.md
+recursive-include tests *.py *.json *.html *.txt

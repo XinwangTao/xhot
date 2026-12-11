@@ -3,7 +3,7 @@
 ## 版本号与 CHANGELOG
 
 - SemVer `MAJOR.MINOR.PATCH`。0.x 阶段 MINOR 允许破坏性变更，PATCH 只收 bug 与文档。
-- 什么算破坏：改 CLI 参数、改 `config.json` 字段、改快照 JSON 的键名。下游会直接读 `state/*.json` 二次加工，**键名是公开契约**。
+- 什么算破坏：改 CLI 参数、改 `xhot.json` 字段、改快照 JSON 的键名。下游会直接读 `snapshot-*.json` 二次加工，**键名是公开契约**。
 - CHANGELOG 用 Keep a Changelog 六节：Added / Changed / Deprecated / Removed / Fixed / Security，永远保留 `## [Unreleased]`。
 - 每条写「读者可见的变化 + 一句为什么」，不要贴 commit 摘要。
 
@@ -34,18 +34,19 @@ gh release create v0.1.0 --title "xhot 0.1.0" --notes-file CHANGELOG-v0.1.0.md
 ## 发布前检查清单
 
 - [ ] `python -m pytest -q` 全绿。
-- [ ] 真跑一轮 12 源（trends24 六个地区页 + newsnow 六个中文榜；nitter 非阻塞）：入口以 `src/xhot/cli.py` 为准，跑完看日报的「采集状态」表。
+- [ ] 真跑一轮（默认 5 个 trends24 地区页 + 6 个 newsnow 中文榜；nitter 非阻塞），入口以 `src/xhot/cli.py` 为准，跑完看日报的「采集状态」表。
   ```bash
-  python -m xhot --config config.json    # 需要可用代理才能过 trends24
-  grep -c '| OK' latest.md               # 期望 ≥ 12
+  python -m xhot run                     # trends24 需要可用代理，否则该源记 FAIL
+  grep -c '| OK' xhot-out/latest.md      # 期望 ≥ 11（全部成功是 12，多出的一条是 watch）
   ```
-- [ ] README 每条命令原样复制可执行（`pip install -e .`、跑一轮、看 `latest.md`），不写「略」。
+  配置文件是可选的，且仓库里**没有**自带配置文件：`--config` 是子命令参数（`python -m xhot run --config xhot.json`），指定的文件必须已存在，否则退出码 `2`。
+- [ ] README 每条命令原样复制可执行：从 GitHub 装（`pip install "git+https://github.com/XinwangTao/xhot.git"`）→ `xhot run` → 看 `xhot-out/latest.md`，不写「略」。
 - [ ] 版本号、`LICENSE`、作者信息三处一致：`pyproject.toml` / `LICENSE` / `README.md`。
 - [ ] 无本地绝对路径泄漏（**用单引号**，双引号会被 shell 吃掉一层反斜杠，grep 会静默匹配不到、假装干净）：
   ```bash
-  grep -rnE 'D:\\Users|C:\\Users' --include=*.py --include=*.md .
-  # 本文件含示例模式，自查时排除它
-  grep -rnE 'D:\\Users|C:\\Users' --include=*.py --include=*.md . --exclude=RELEASE.md
+  grep -rnE 'D:\\Users|C:\\Users' --include=*.py --include=*.md \
+    --exclude-dir=xhot-out --exclude-dir=build --exclude-dir=dist . --exclude=RELEASE.md
+  # 本文件含示例模式，已用 --exclude 排除；xhot-out / build / dist 是运行时产物，不进仓
   ```
   零输出为通过。
 - [ ] 无硬编码代理（`127.0.0.1:7890` 之类）、无 `.xkit_state.json`、无 cookie/token 进仓。
@@ -56,4 +57,4 @@ gh release create v0.1.0 --title "xhot 0.1.0" --notes-file CHANGELOG-v0.1.0.md
 - **MIT**，全文见 `LICENSE`，作者信息与 `pyproject.toml` 一致。
 - 数据来自公开服务，只读抓取、不承诺可用性：`trends24.in`、newsnow（`newsnow.busiyi.world`）、公开 Nitter 实例（当前只有 `nitter.mie.foundation` 稳定）。上游随时可能关站或加墙。
 - 灵感来自 **muse-xkit**（<https://github.com/Jonnyhlkw/muse-xkit>，MIT，© 2026 Jonnyhlkw）：参考其「单文件 CLI + 公开通道聚合」的思路，xhot 是重写的分层包，**非 fork、未复制其代码**；若后续引用其任何片段，必须在此处补版权声明与 MIT 全文。
-- 实测结论（28 个端点 12 通 2 不稳、fxtwitter `/2/trends` 返回 200 空数组）来自 `research/hotspot-sources.md`，是选源的依据，不是上游文档。
+- 实测结论（28 个端点 12 通 2 不稳、fxtwitter `/2/trends` 返回 200 空数组）来自作者本地的 `research/hotspot-sources.md`——**该文件是作者本地研究资料，仓库内不提供**，仅作选源依据的历史记录，不是上游文档。

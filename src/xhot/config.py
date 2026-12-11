@@ -94,13 +94,13 @@ class Config:
 
     # -- construction ------------------------------------------------------ #
     @classmethod
-    def default(cls) -> "Config":
+    def default(cls) -> Config:
         return cls.from_dict({})
 
     @classmethod
     def from_dict(
         cls, data: Optional[Mapping[str, Any]], *, source_path: Optional[str] = None
-    ) -> "Config":
+    ) -> Config:
         merged = copy.deepcopy(DEFAULTS)
         unknown: List[str] = []
         for raw_key, value in (data or {}).items():
@@ -141,7 +141,7 @@ class Config:
         *,
         env: Optional[Mapping[str, str]] = None,
         cwd: Optional[str] = None,
-    ) -> "Config":
+    ) -> Config:
         """Load the first existing config, or return defaults.
 
         Search order: explicit ``path`` (must exist) -> ``XHOT_CONFIG`` ->
@@ -171,7 +171,7 @@ class Config:
         return config
 
     @classmethod
-    def from_file(cls, path: Path) -> "Config":
+    def from_file(cls, path: Path) -> Config:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
@@ -278,7 +278,7 @@ class Config:
             "watch": copy.deepcopy(self.watch),
         }
 
-    def replace(self, **overrides: Any) -> "Config":
+    def replace(self, **overrides: Any) -> Config:
         """Return a copy with validated overrides (used by the CLI)."""
         data = self.to_dict()
         for key, value in overrides.items():

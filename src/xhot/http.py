@@ -253,7 +253,6 @@ class HttpClient:
             with opener.open(request, timeout=read_timeout) as handle:
                 raw = handle.read(MAX_BODY_BYTES + 1)
                 status = int(getattr(handle, "status", 0) or 0)
-                content_type = handle.headers.get("Content-Type", "") if handle.headers else ""
                 charset = handle.headers.get_content_charset() if handle.headers else None
                 final_url = handle.geturl()
         except urllib.error.HTTPError as exc:  # 4xx / 5xx
@@ -327,7 +326,7 @@ class HttpClient:
     def get_text(self, url: str, **kwargs) -> str:
         return self.get(url, **kwargs).body
 
-    def get_json(self, url: str, **kwargs) -> "tuple[dict, Response]":
+    def get_json(self, url: str, **kwargs) -> tuple[dict, Response]:
         if "headers" not in kwargs:
             kwargs["headers"] = {"Accept": ACCEPT_JSON}
         response = self.get(url, **kwargs)

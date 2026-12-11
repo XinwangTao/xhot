@@ -29,8 +29,7 @@ from . import render as render_mod
 from . import state as state_mod
 from .config import Config
 from .http import PROXY_ENV_KEYS, FetchError, HttpClient, ParseError
-from .sources import muse, newsnow, nitter, trends24
-from .sources import platform_label, region_label
+from .sources import muse, newsnow, nitter, platform_label, region_label, trends24
 
 MAX_WATCH_KEYWORDS = 8
 

@@ -1,0 +1,44 @@
+name: 功能建议
+description: 新增数据源、CLI 能力或输出格式
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题
+      description: 写场景和现在的替代做法，不要只写「希望支持 X」。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提议的方案
+      description: 尽量写清 CLI 参数、配置字段、产物形状（键名/文件名），这是能直接实现的部分。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 试过或考虑过的替代方案
+      description: 包括「不改代码、现有 config 能不能做到」。
+    validations:
+      required: false
+  - type: dropdown
+    id: contract
+    attributes:
+      label: 是否改动公开契约
+      description: 快照 JSON 键名、CLI 参数、config.json 字段都是下游依赖的契约，改动要按破坏性变更处理（见 docs/RELEASE.md）。
+      options:
+        - 不改：只加新源或新参数，旧行为不变
+        - 要改：需要迁移说明
+        - 不确定
+    validations:
+      required: true
+  - type: checkboxes
+    id: deps
+    attributes:
+      label: 依赖
+      options:
+        - label: 这个功能只用 Python 标准库就能实现（零运行时依赖是产品承诺）
+          required: false

@@ -123,7 +123,7 @@ def _cli_candidates():
         out.append([found])
     python = sys.executable or "python"
     out.append([python, "-m", "xhot"])
-    # 没有 __main__.py 的安装里 python -m 会失败，用 -c 引导同一入口
+    # 旧版/缺 __main__.py 的安装里 python -m 会失败，用 -c 引导同一入口兜底（1.0.0 起不会走到这里）
     out.append([python, "-c", _BOOTSTRAP])
     return out
 
@@ -593,7 +593,7 @@ TOOLS = {
                 "watch": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "要跟踪涨速的关键词（1–8 个）。仅在 xhot run 支持 --watch 时生效；否则请改用 xhot watch。省略=自动从趋势里挑。",
+                    "description": "要跟踪涨速的关键词（1–8 个），转成 xhot run 的 --watch。省略=自动从趋势里挑。",
                 },
                 "out": {"type": "string", "description": "日报输出目录；省略=用 XHOT_OUT 或 CLI 默认（./xhot-out）。"},
                 "format": {
@@ -628,7 +628,8 @@ TOOLS = {
         "title": "中文平台热榜",
         "description": (
             "抓单个中文平台热榜（weibo / zhihu / bilibili-hot-search / douyin / toutiao / baidu），"
-            "返回 Rank/话题/量/链接。用户问“微博热搜”“知乎热榜”“B站/抖音在热什么”时用。"
+            "返回 Rank/标题/链接（newsnow 不提供热度数值，所以没有「量」这一列）。"
+            "用户问“微博热搜”“知乎热榜”“B站/抖音在热什么”时用。"
         ),
         "inputSchema": {
             "type": "object",

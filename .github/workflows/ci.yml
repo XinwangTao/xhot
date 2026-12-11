@@ -6,15 +6,40 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: pytest · ${{ matrix.os }} · py${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python-version: ["3.9", "3.11", "3.13"]
+        # Enumerated with `include` instead of an os × python cartesian product:
+        # `ubuntu-latest` now resolves to ubuntu-26.04, whose setup-python manifest
+        # has dropped 3.9 ("The version '3.9' with architecture 'x64' was not found
+        # for Ubuntu 26.04"). Every Ubuntu cell is pinned to the 24.04 LTS image so
+        # the matrix cannot silently drift onto an image that lacks a supported
+        # interpreter; bump the label deliberately when 3.9 support is dropped.
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.9"
+          - os: ubuntu-24.04
+            python-version: "3.11"
+          - os: ubuntu-24.04
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.9"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.13"
+    env:
+      # cp936 consoles mangle CJK/Japanese/Devanagari board names and raise
+      # UnicodeEncodeError, so force UTF-8 I/O on the Windows runners too.
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,14 +56,73 @@ jobs:
           xhot --version
           xhot doctor --offline --json --out "${{ runner.temp }}/xhot-doctor"
 
+  packaging:
+    name: packaging · sdist/wheel contents
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --sdist --wheel --outdir dist
+      - name: Wheel ships the package only (no tests/ or docs/)
+        run: |
+          python - <<'PY'
+          import glob
+          import sys
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          forbidden = ("tests/", "docs/", "integrations/")
+          leaked = [name for name in names if any(part in name for part in forbidden)]
+          if leaked:
+              sys.exit("{} leaks non-runtime paths: {}".format(wheel, leaked[:10]))
+          if not any(name.startswith("xhot/") for name in names):
+              sys.exit("{} does not contain the xhot package".format(wheel))
+          print("{}: {} entries, no tests/docs/integrations".format(wheel, len(names)))
+          PY
+      - name: sdist carries tests/ and docs/
+        run: |
+          python - <<'PY'
+          import glob
+          import sys
+          import tarfile
+
+          sdist = glob.glob("dist/*.tar.gz")[0]
+          names = tarfile.open(sdist).getnames()
+          prefix = names[0].split("/")[0] + "/"
+          required = ("tests/", "docs/", "tests/fixtures/", "CHANGELOG.md", "LICENSE", "pyproject.toml")
+          missing = [
+              item for item in required
+              if not any(name.startswith(prefix + item) for name in names)
+          ]
+          if missing:
+              sys.exit("{} is missing: {}".format(sdist, missing))
+          print("{}: {} entries, has tests/ docs/ CHANGELOG.md".format(sdist, len(names)))
+          PY
+      - name: Install the built wheel and smoke-test the console script
+        run: |
+          python -m pip install --force-reinstall dist/*.whl
+          xhot --version
+          xhot doctor --offline --json --out "${{ runner.temp }}/xhot-wheel-doctor"
+
   lint:
-    name: ruff (optional)
-    runs-on: ubuntu-latest
-    continue-on-error: true
+    name: ruff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install ruff
-      - run: ruff check src tests
+      - name: Install (dev extras pin ruff)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: ruff check
+        run: ruff check src tests

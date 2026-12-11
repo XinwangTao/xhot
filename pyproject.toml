@@ -1,5 +1,8 @@
 [build-system]
-requires = ["setuptools>=61"]
+# setuptools>=77 is required for PEP 639 metadata (``license = "MIT"`` as an SPDX
+# expression plus ``license-files``); the older ``license = { text = "MIT" }`` form
+# is deprecated by setuptools and slated for removal.
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,14 +11,17 @@ version = "1.0.0"
 description = "Zero-dependency capture of X (Twitter) trends, Chinese hot lists and keyword velocity"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+# PEP 639: an SPDX expression, not the deprecated ``{ text = ... }`` table (and the
+# matching ``License :: OSI Approved :: MIT License`` classifier is removed, they
+# cannot coexist).
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "XinwangTao", email = "1716775457@qq.com" }]
 keywords = ["twitter", "trends", "hotspot", "hotlist", "newsnow", "trends24", "nitter", "cli"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
@@ -29,7 +35,9 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+# ruff is pinned so `ruff check src tests` stays deterministic across releases;
+# it is a development-only dependency and never lands in the runtime dependency set.
+dev = ["pytest>=7", "ruff==0.17.7", "build>=1.2"]
 
 [project.scripts]
 xhot = "xhot.cli:main"
@@ -57,4 +65,15 @@ target-version = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
-ignore = ["E501"]
+ignore = [
+    "E501",
+    # target-version = "py39": UP's syntax-modernisation rules assume PEP 585 builtin
+    # generics (UP006), PEP 604 `X | Y` unions (UP045), `str.format` -> f-string
+    # rewrites (UP032) and `collections.abc` imports (UP035). Under a 3.9 floor those
+    # suggestions either need 3.10+ or contradict the supported minimum, so they are
+    # suppressed instead of rewriting every annotation away from py3.9.
+    "UP006",
+    "UP032",
+    "UP035",
+    "UP045",
+]

@@ -122,51 +122,31 @@ watch   xkit.py:1302-1310
 |---|---|
 | `--via muse` 配置项 | `src/xhot/config.py:28` `VALID_VIA = ("builtin", "muse")` |
 | 委托实现 + 文本解析 | `src/xhot/sources/muse.py`（`find_cli` / `run_cli` / `capture_*` / `parse_*_text`） |
-| 回落逻辑与说明 | `src/xhot/runner.py:82-86`，缺失时写「via=muse 但 PATH 上没有 xkit/muse-xkit，已回落内置实现」 |
+| 回落逻辑与说明 | `src/xhot/runner.py` 的 `resolve_via`：快照带 `via`/`via_requested`/`via_source`/`muse_cli`，回落时 stderr 警告 + `notes` 记一句 |
 | 行结构与 `ok` 语义 | `docs/ARCHITECTURE.md`：行固定 `rank` + `name`/`title`，可选 `volume`/`url`；缺 volume 用 `None` 不用 `0` |
 
-### 3.1 实测发现的一个真实缺口（建议核心包修）
+### 3.1 曾经的两个缺口，现已在核心闭合（2026-12-11 复核）
 
-核心的 `muse.find_cli()`（`src/xhot/sources/muse.py:37-43`）**只查 `PATH`**
-（`shutil.which("xkit" / "muse-xkit")`）。但上游自己的安装说明是把仓库 clone 到
-`~/workspace/custom-skills/muse-xkit` 并用 `python3 scripts/xkit.py` 调用
-（`muse-xkit/SKILL.md:15-17`）——**根本不会产出名为 `xkit` 的可执行文件**。
-于是标准装法下 `--via muse` 永远回落内置实现。
+调查时（同日早些时候）测到两个真实缺口：核心 `find_cli()` 只查 `PATH`，以及 `--via muse`
+静默回落、JSON 里没有 `via` 标记。复核源码 + 实跑后，两条都已不成立：
+
+| 缺口 | 现状 |
+|---|---|
+| `find_cli()` 只查 `PATH` | `src/xhot/sources/muse.py` 的 `find_cli_detail` 现按 配置 `muse.cli` → `XHOT_MUSE_CLI` → `PATH`（`xkit`/`muse-xkit`）→ 常见 checkout 的 `scripts/xkit.py`（cwd、repo 根及其上级、`~/Documents`、`~/workspace/custom-skills`，外加 repo 根上级 3 层 glob）探测 |
+| `--via muse` 静默回落 | `runner.resolve_via` 把 `via` / `via_requested` / `via_source` / `muse_cli` 写进快照（`runner.py:203-207`），回落时向 stderr 打 `[xhot] muse CLI not found, falling back to builtin`，并把说明写进 `notes` |
 
 本机实测（2026-12-11）：
 
 ```text
-adapter find_cli(): D:\...\research\repos\muse-xkit-lead\scripts\xkit.py
-core   find_cli(): ''
+core    find_cli_detail() -> (...\research\repos\muse-xkit\scripts\xkit.py, 'script')
+adapter find_cli()        -> ...\research\repos\muse-xkit-lead\scripts\xkit.py
 ```
 
-而把同一个路径直接交给核心的 `capture_trends`，它**工作正常**：
+**剩下的真实差异只有变量名**：核心认 `XHOT_MUSE_CLI`，本适配层与 muse 生态文档认
+`XHOT_MUSE_XKIT`。实测只设 `XHOT_MUSE_XKIT` 时核心忽略它（继续去扫 checkout），改设
+`XHOT_MUSE_CLI` 则 `source=env` 命中。建议核心把两个名字都接受；在此之前两个变量都设。
 
-```text
-core.capture_trends(cli, 'japan', 3) ->
-  {'rank': 1, 'name': 'ティファ', 'volume': 88851, 'movement': '—', 'url': ''}
-  {'rank': 3, 'name': 'アーマードコア', 'volume': 33066, 'movement': 'NEW', 'url': ''}
-```
-
-即**只坏在"发现"，不坏在"调用"**。`muse.run_cli` 本来就对 `.py` 后缀用
-`sys.executable` 重新拉起（`muse.py:65-67`），所以修法极小：把 `find_cli` 换成
-`muse_adapter.find_cli()`（本文件已实现，签名/返回类型与核心完全一致，仍是 `str`，
-找不到返回 `""`），或让核心在 `shutil.which` 之后补三个探测点：
-`XHOT_MUSE_XKIT` → `~/workspace/custom-skills/muse-xkit/scripts/xkit.py` → 仓库内 clone。
-
-CLI 层面也复现了，而且是**静默回落**——`--via muse` 的输出与 `--via builtin` 一致，
-JSON 里**没有任何 `via` 标记**：
-
-```text
-$ xhot trends --region japan --limit 2 --via muse --json
-{"rows":[{"rank":1,"name":"ティファ","volume":88851,"movement":"",
-          "url":"https://twitter.com/search?q=..."}], ... ,"label":"日本"}   # 无 via 字段
-```
-
-`runner.py:85-86` 只把"已回落"写进运行摘要的 `notes`，`trends --json` 不暴露它。
-对"不许猜、不许冒充"的约定来说这是个诚实性缺口：用户要 muse，拿到的是内置源且无从分辨。
-建议补一个机读的 `via` / `via_used` 字段（本适配层的信封始终带 `backend` 与每次调用的
-`via_cli`，可作参照）。
+**本适配层没有修改核心包**（写入范围仅本目录）。
 
 ### 3.2 顺带发现：核心的 muse 测试 fixture 不是从真实上游抓的
 
@@ -299,8 +279,8 @@ muse.capture(regions=["japan"], platforms=["weibo"], watch_keywords=["GTA6"])
 - `--via xhot`（从 muse 侧调 xhot 包）本机仍不通：核心包只有 CLI（`src/xhot/cli.py`），
   未暴露 `trends/hot/watch` 的 Python API，`forward_via_xhot` 会如实报
   `xhot package exposes no callable ...`。等核心加了 API 再联调，届时只改该函数。
-- `python -m xhot` 目前不可用（缺 `src/xhot/__main__.py`），只能 `from xhot.cli import main`
-  或装包后用 `xhot` 入口；`__main__.py` 缺失属核心包的进度问题，不在本目录修。
+- `python -m xhot` 可用：1.0.0 起 `src/xhot/__main__.py` 在，与安装后的 `xhot` 命令同一入口
+  （`python -m xhot --version` → `xhot 1.0.0`）。本适配层仍按脚本自调，不依赖它。
 - 未在 Linux/macOS 跑过；`find_xkit` 的路径探测含 `Path.home()`，跨平台应可用但未实测。
 - 跑 watch/trends 会按上游默认写 `~/.xkit_state.json`（**工作区之外**，属 xkit 自身行为）；
   需要把状态留在可控位置就显式传 `--state`。

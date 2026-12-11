@@ -20,7 +20,7 @@ xhot doctor                      # 联网自检各通道；--offline 只做本�
 
 必须先看到合法输出再继续。没有 `xhot` 命令时，本目录所有接入都会在第一次调用就失败（MCP 会返回 `isError: true` 并提示安装）。
 
-> `python -m xhot` **不可用**（本包没有 `__main__.py`）。要么走安装后的 `xhot` 命令，要么显式调用入口：`python -c "import sys;from xhot.cli import main;sys.exit(main(sys.argv[1:]))" --version`。`mcp_server.py` 已经内置这个引导，无需你手动处理。
+> `python -m xhot` **可用**：1.0.0 起有 `src/xhot/__main__.py`，与安装后的 `xhot` 命令同一入口（`python -m xhot --version` → `xhot 1.0.0`）。没装包时在源码目录加 `PYTHONPATH=src`，或显式引导 `python -c "import sys;from xhot.cli import main;sys.exit(main(sys.argv[1:]))" --version`。`mcp_server.py` 按 `XHOT_CLI` → PATH 上的 `xhot` → `python -m xhot` → `-c` 引导依次探测，无需你手动处理。
 
 ### CLI 真实参数（本适配就是照这套写的）
 
@@ -123,7 +123,7 @@ claude mcp add xhot -- python .claude/mcp/xhot/mcp_server.py
 |---|---|---|---|
 | `hotspot_digest` | `regions?` `platforms?` `watch?` `out?` `format?` | 跑一轮完整采集，返回 Markdown 日报 | 30–180 s |
 | `hotspot_trends` | `region`（必填）`limit?` | 单个地区的 X 趋势表 | 3–15 s |
-| `hotspot_hot` | `platform`（必填）`limit?` | 单个中文平台热榜 | 2–10 s |
+| `hotspot_hot` | `platform`（必填）`limit?` | 单个中文平台热榜（只有名次/标题/链接，源不提供热度值） | 2–10 s |
 | `hotspot_status` | 无 | 采集源健康状态 / 代理配置 | < 3 s |
 
 ### C-5 验证（不启动 Claude 也能测）

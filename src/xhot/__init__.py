@@ -16,7 +16,7 @@ from __future__ import annotations
 
 __version__ = "1.0.0"
 
-from .config import Config, ConfigError, DEFAULTS  # noqa: E402
+from .config import DEFAULTS, Config, ConfigError  # noqa: E402
 from .render import render_digest  # noqa: E402
 from .runner import RunError, capture  # noqa: E402
 from .state import atomic_write_text, load_state, velocity  # noqa: E402
