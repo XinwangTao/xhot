@@ -141,6 +141,8 @@ jobs:
         with:
           repository-url: https://test.pypi.org/legacy/
           packages-dir: dist/
+          # See publish-pypi below: rekor returned HTTP 500, so signing is skipped.
+          attestations: false
 
   # ---------------------------------------------------------------------------
   # PyPI — tag pushes always, or an explicit workflow_dispatch with repository=pypi.
@@ -168,3 +170,10 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
+          # Attestations sign every artifact into the sigstore transparency log before
+          # the upload. That step failed hard on 2026-12-11 -- rekor.sigstore.dev
+          # returned HTTP 500 twice in a row from the runner, so the release could not
+          # go out at all. Attestations are an optional supply-chain extra, never a
+          # prerequisite for publishing, so they are turned off here. Flip this back to
+          # `true` once rekor is reliable again.
+          attestations: false
