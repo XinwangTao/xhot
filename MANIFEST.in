@@ -13,3 +13,8 @@ include MANIFEST.in
 # (__pycache__) and editor junk never leak into the archive.
 recursive-include docs *.md
 recursive-include tests *.py *.json *.html *.txt
+
+# A leftover egg-info from an editable install must never ride along in the sdist:
+# it carries stale metadata that disagrees with the freshly built one.
+prune src/*.egg-info
+prune src/xhot.egg-info

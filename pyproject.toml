@@ -43,7 +43,11 @@ dev = ["pytest>=7", "ruff==0.17.7", "build>=1.2"]
 xhot = "xhot.cli:main"
 
 [project.urls]
+# Rendered as the sidebar links on the PyPI project page; `Documentation` and
+# `Changelog` are the well-known keys PyPI recognises (they get their own labels).
 Homepage = "https://github.com/XinwangTao/xhot"
+Documentation = "https://github.com/XinwangTao/xhot/tree/master/docs"
+Changelog = "https://github.com/XinwangTao/xhot/blob/master/CHANGELOG.md"
 Issues = "https://github.com/XinwangTao/xhot/issues"
 
 [tool.setuptools]

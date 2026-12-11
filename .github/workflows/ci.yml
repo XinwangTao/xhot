@@ -69,6 +69,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip build
           python -m build --sdist --wheel --outdir dist
+      - name: twine check (metadata renders)
+        # Runs the exact same gate as publish.yml, so a metadata problem that would
+        # fail the release is caught on the PR instead of on the tag.
+        run: |
+          python -m pip install --upgrade twine
+          python -m twine check dist/*
       - name: Wheel ships the package only (no tests/ or docs/)
         run: |
           python - <<'PY'

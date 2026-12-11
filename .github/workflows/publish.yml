@@ -1,0 +1,170 @@
+name: publish
+
+# PyPI Trusted Publishing (OIDC) — no API token is stored anywhere.
+#
+# How it works: GitHub mints a short-lived OIDC token (`permissions: id-token: write`),
+# `pypa/gh-action-pypi-publish` hands it to PyPI, and PyPI checks it against the
+# "pending publisher" registered for this exact repository + workflow + environment.
+# There is no secret to leak, rotate or revoke — only the pending publisher entry to
+# keep in sync (see the four fields documented below).
+#
+# ► BEFORE THE FIRST RELEASE, register a pending publisher on PyPI *and* TestPyPI
+#   (https://pypi.org/manage/account/publishing/ and
+#   https://test.pypi.org/manage/account/publishing/). PyPI matches these strings
+#   literally, so they must be typed exactly as they appear in this file:
+#
+#     Project name     xhot
+#     Owner            XinwangTao
+#     Repository name  xhot
+#     Workflow name    publish.yml          ← this file's filename, not the `name:` key
+#     Environment      testpypi  (TestPyPI) / pypi  (PyPI)   ← the two `environment:` names below
+#
+# ► The two GitHub *Environment* names, `testpypi` and `pypi`, are part of that
+#   contract: renaming either one here breaks publishing until the pending publisher
+#   is updated too. Create both environments under
+#   Settings → Environments (add required reviewers on `pypi` if you want a manual
+#   gate before a public release).
+#
+# ► TestPyPI rejects re-uploading a version that already exists there. A rehearsal
+#   therefore needs a version bump (or a manual delete on TestPyPI); that is a
+#   deliberate choice — `skip-existing` would turn a broken build into a green run.
+
+on:
+  push:
+    # Tag-driven releases: `git tag -a v1.0.0 && git push origin v1.0.0` → PyPI.
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "Target index for this manual run (pypi = real public release)"
+        type: choice
+        options:
+          - testpypi
+          - pypi
+        default: testpypi
+
+# Least privilege at the workflow level; each publish job opts into OIDC below.
+permissions:
+  contents: read
+
+# Never let two publishes for the same ref interleave.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Build once, publish the exact same artifacts to whichever index is targeted.
+  # ---------------------------------------------------------------------------
+  build:
+    name: build sdist + wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          # 3.11+ is required by the version guard below (stdlib `tomllib`).
+          python-version: "3.11"
+      - name: Install build tooling
+        run: python -m pip install --upgrade pip build twine
+      # Fail before anything is uploaded if the tag and the metadata disagree, so a
+      # `v1.1.0` tag can never ship the version string `1.0.0` to the index.
+      - name: Version guard (tag == project.version)
+        run: |
+          python - "${{ github.ref }}" "${{ github.ref_name }}" pyproject.toml <<'PY'
+          import os
+          import sys
+          import tomllib
+
+          ref = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_REF", "")
+          ref_name = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("GITHUB_REF_NAME", "")
+          pyproject = sys.argv[3] if len(sys.argv) > 3 else "pyproject.toml"
+
+          with open(pyproject, "rb") as fh:
+              version = tomllib.load(fh)["project"]["version"]
+
+          if not ref.startswith("refs/tags/"):
+              print("version guard skipped: ref {} is not a tag push".format(ref))
+              sys.exit(0)
+
+          tag_version = ref_name[1:] if ref_name[:1] in ("v", "V") else ref_name
+          if not tag_version:
+              sys.exit("cannot derive a version from tag name {!r}".format(ref_name))
+          if tag_version != version:
+              sys.exit(
+                  "refusing to publish: tag {!r} implies version {}, but pyproject.toml says {}. "
+                  "Bump project.version (or retag) so the released metadata matches.".format(
+                      ref_name, tag_version, version
+                  )
+              )
+          print("version guard OK: tag {} == pyproject version {}".format(ref_name, version))
+          PY
+      - name: Build sdist + wheel
+        run: python -m build
+      # Renders README/metadata the way the index will; catches a broken long
+      # description and invalid core metadata before the upload step exists.
+      - name: twine check (metadata renders)
+        run: python -m twine check dist/*
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # TestPyPI — manual rehearsal only (workflow_dispatch, repository=testpypi).
+  # ---------------------------------------------------------------------------
+  publish-testpypi:
+    name: publish → TestPyPI
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Environment name `testpypi` — MUST match the TestPyPI pending publisher.
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/xhot
+    permissions:
+      id-token: write # mandatory for trusted publishing (OIDC)
+      contents: read
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/
+
+  # ---------------------------------------------------------------------------
+  # PyPI — tag pushes always, or an explicit workflow_dispatch with repository=pypi.
+  # ---------------------------------------------------------------------------
+  publish-pypi:
+    name: publish → PyPI
+    needs: build
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.repository == 'pypi')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Environment name `pypi` — MUST match the PyPI pending publisher.
+    environment:
+      name: pypi
+      url: https://pypi.org/p/xhot
+    permissions:
+      id-token: write # mandatory for trusted publishing (OIDC)
+      contents: read
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

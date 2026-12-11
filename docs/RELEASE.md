@@ -20,6 +20,91 @@ gh release create v0.1.0 --title "xhot 0.1.0" --notes-file CHANGELOG-v0.1.0.md
 - Release notes 从 CHANGELOG 对应段落抽，不要用 `--generate-notes` 直接发：commit 标题里常带内部上下文。
 - 出问题优先 `git tag -d v0.1.0 && git push origin :refs/tags/v0.1.0` 重发，不要用「v0.1.0-fix」这种 tag 掩盖。
 
+## 发布到 PyPI
+
+由 GitHub Actions 用 **Trusted Publishing（OIDC）** 推到 PyPI，仓库**不存任何凭据**；工作流 `.github/workflows/publish.yml`，两个 Environment：`testpypi`（演练）/ `pypi`（正式）。README 里的 `pip install xhot` 在首版上架前按设计 404，属预期。
+
+### 一次性配置（在网页后台点，不是命令行）
+
+只在浏览器里做，且**只需一次**；按钮文案可能随改版变化。
+
+**1. TestPyPI（演练）** → `https://test.pypi.org/manage/account/publishing/`：在 **pending publisher**（待发布者）表里点 `Add a new pending publisher`（认这个位置即可）。
+
+**2. PyPI（正式）** → `https://pypi.org/manage/account/publishing/`：同上。
+
+两处填**同一组值**，只有 Environment 不同：
+
+| 字段 | 取值 |
+|---|---|
+| PyPI Project Name / Project name | `xhot` |
+| Owner | `XinwangTao` |
+| Repository name | `xhot` |
+| Workflow name | `publish.yml`（只写文件名，不带路径前缀） |
+| Environment name | TestPyPI 填 `testpypi`；PyPI 填 `pypi` |
+
+> **Trusted Publishing 不需要 API token**，所以**不要**在仓库里配 `PYPI_API_TOKEN` 之类的 secret：每次运行由 GitHub 签发短期 OIDC 令牌。
+
+两个 GitHub Environment 建议先在 **Settings → Environments** 建好；要给正式发布加人工门，在 `pypi` 上配 reviewers。
+
+### 日常发布流程
+
+**1. 先演练到 TestPyPI**
+
+```bash
+gh workflow run publish.yml -f repository=testpypi
+gh run list --workflow=publish.yml --limit 3     # 确认这次 run 的结论
+```
+
+跑完从 TestPyPI 装一遍（`--no-deps` 避开缺依赖）：
+
+```bash
+pip install --index-url https://test.pypi.org/simple/ --no-deps xhot==1.0.0
+```
+
+**2. 正式发布：打 tag 触发**
+
+发布前先把 `pyproject.toml` 的 `version` 和 `CHANGELOG.md` 改好（顺序不能反，见「版本守卫」）：
+
+```bash
+git add pyproject.toml CHANGELOG.md
+git commit -m "release: 1.1.0"
+git tag -a v1.1.0 -m "xhot 1.1.0"
+git push origin master --follow-tags
+```
+
+推 tag 即触发 `publish.yml` 发布到正式 PyPI（`environment: pypi`），不需要再手动 dispatch。**不要**用 `gh workflow run publish.yml -f repository=pypi` 做演练——那条路直接发正式版。
+
+**3. 发完核对**
+
+```bash
+pip index versions xhot                                        # 需要 pip >= 21.2
+curl -s -o /dev/null -w "%{http_code}\n" https://pypi.org/pypi/xhot/json    # 期望 200
+```
+
+索引同步要 1–2 分钟；以网页上出现该版本为准。
+
+### 版本守卫
+
+workflow 会断言 **tag 名去掉前导 `v` 后与 `pyproject.toml` 的 `version` 完全一致**，不一致直接 fail，不会发布。所以 `v1.1.0` 必须配 `version = "1.1.0"`；改完版本要先 commit，再打 tag，避免 tag 指向旧提交。手动 dispatch 没有 tag，守卫会跳过，只能靠人核对。
+
+### 回滚：PyPI 不允许重传同名文件
+
+**同一个版本号一旦上传就永久占用**：不能覆盖、不能删掉重发。发错了只有两条路：
+
+1. **yank（撤下）**：打开 `https://pypi.org/manage/project/xhot/releases/`，找到该版本 → `Manage` → `Yank`。yank 之后 `pip install xhot` 默认不再选中它，但**已装过的环境不受影响**，显式 pin 仍可安装。
+2. **修好发新版本**：改代码并升 PATCH/MINOR，重新走上面的流程。
+
+TestPyPI 可删 release 重传同号，所以**正式只有一次机会：先演练**。
+
+### 发布成功后的收尾（1.0.0 上架时必做）
+
+上架后补一次 commit，别让「尚未发布」一直挂在 README 上：
+
+- 删掉 `README.md` 安装段的「尚未发布到 PyPI」引用块，以及代码块里的「（发布完成后可用）」后缀。
+- 把 README 顶部徽章从 `pypi-coming%20soon-lightgrey` 换成
+  `https://img.shields.io/pypi/v/xhot`（shields 的版本徽章，包存在后自动出数）。
+- 在 `CHANGELOG.md` 对应版本段落注明该版本已发布到 PyPI。
+
 ## CI 覆盖矩阵
 
 | OS | Python |

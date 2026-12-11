@@ -5,7 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- 安装方式改为 **PyPI 优先、GitHub 兜底**：README 安装段同时给出 `pip install xhot`（发布完成后
+  可用）与 `pip install "git+https://github.com/XinwangTao/xhot.git"`（始终可用，适合跟进最新改动），
+  并如实标注当前尚未发布到 PyPI。
+- 新增可信发布工作流：`.github/workflows/publish.yml` 用 Trusted Publishing（OIDC）从 tag 自动发布
+  到 TestPyPI / PyPI，不需要在仓库里存 API token；一次性后台配置与发布/回滚步骤见
+  `docs/RELEASE.md` 的「发布到 PyPI」一节。
 
 ## [1.0.0] - 2026-12-11
 
